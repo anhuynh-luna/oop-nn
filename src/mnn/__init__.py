@@ -1,3 +1,6 @@
 """mnn: thư viện mạng neuron nhỏ viết bằng numpy, theo phong cách keras."""
 
+from mnn.tensor import Tensor
+
 __version__ = "0.1.0"
+__all__ = ["Tensor"]
