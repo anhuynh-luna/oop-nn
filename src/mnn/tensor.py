@@ -36,4 +36,3 @@ class Tensor:
     def __repr__(self) -> str:
         """Hiển thị shape của tensor."""
         return f"Tensor(shape={self.shape})"
-

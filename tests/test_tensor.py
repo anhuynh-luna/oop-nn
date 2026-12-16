@@ -16,7 +16,7 @@ def matrix() -> np.ndarray:
         ([[0.5, 1.5], [2.5, 3.5]], (2, 2)),
         (np.array([[0.5, 1.5], [2.5, 3.5]]), (2, 2)),
         (5, ()),
-    ]
+    ],
 )
 def test_shape_type(data: object, expected_shape: tuple[int, ...]) -> None:
     tensor = Tensor(data)
