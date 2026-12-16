@@ -44,6 +44,6 @@ def test_abstract_method() -> None:
 
     with pytest.raises(TypeError):
         NoForwardLayer()
-    
+
     with pytest.raises(TypeError):
         NoBackwardLayer()
