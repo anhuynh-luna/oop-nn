@@ -7,7 +7,7 @@ from mnn.tensor import Tensor
 
 
 class Optimizer(ABC):
-    """Lớp cơ sở trù tượng cho các bộ tối ưu hóa."""
+    """Lớp cơ sở trừu tượng cho các bộ tối ưu hóa."""
 
     def __init__(self, lr: float) -> None:
         """Khởi tạo optimizer với tốc độ học.
@@ -27,7 +27,7 @@ class Optimizer(ABC):
         """Cập nhật tốc độ học.
 
         Args:
-            value: Giá trị tốc dộ học mới.
+            value: Giá trị tốc độ học mới.
 
         Raises:
             ValueError: Nếu ``value <= 0``.
