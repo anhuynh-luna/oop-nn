@@ -1,6 +1,7 @@
 """mnn: thư viện mạng neuron nhỏ viết bằng numpy, theo phong cách keras."""
 
 from mnn.layers import Dense, Layer, ReLU, Sigmoid, he_normal, xavier_normal
+from mnn.optimizers import SGD, Optimizer
 from mnn.protocols import HasParameters
 from mnn.tensor import Tensor
 
@@ -14,4 +15,6 @@ __all__ = [
     "xavier_normal",
     "ReLU",
     "Sigmoid",
+    "Optimizer",
+    "SGD",
 ]
