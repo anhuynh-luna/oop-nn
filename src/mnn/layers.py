@@ -211,3 +211,106 @@ class Dense(Layer):
     def parameters(self) -> list[Tensor]:
         """Trả về các tensor cần học của layer."""
         return [self.W, self.b]
+
+
+class ReLU(Layer):
+    """Layer ReLU biến đổi y = max(0, x).
+
+    Biến đổi từng phần tử và không có tham số cần học.
+    """
+
+    def __init__(self) -> None:
+        """Khởi tạo layer ReLU, chưa có mask cho đến khi forward."""
+        super().__init__()
+        self._mask: NDArray[np.bool_] | None = None
+
+    def forward(self, x: NDArray[np.float64]) -> NDArray[np.float64]:
+        """Lan truyền xuôi giá trị qua layer relu.
+
+        Lưu lại mask các giá trị dương để dùng cho backward.
+        Quy ước grad khi x = 0 là 0.
+
+        Args:
+            x: Mảng giá trị đầu ra của layer liền trước (hoặc mảng input),
+                shape bất kỳ.
+
+        Returns:
+            Mảng giá trị đầu ra sau tính toán, layer liền sau nhận (hoặc xuất output),
+                cùng shape với x.
+        """
+        y = np.maximum(x, 0)
+        self._mask = x > 0
+        return y
+
+    def backward(self, grad: NDArray[np.float64]) -> NDArray[np.float64]:
+        """Lan truyền ngược gradient qua layer relu.
+
+        Gradient chỉ đi qua các vị trí x dương, còn lại bằng 0.
+
+        Args:
+            grad: Gradient của loss theo đầu ra của layer,
+                shape bất kỳ.
+
+        Returns:
+            Gradient của loss theo đầu vào của layer,
+                cùng shape với grad.
+
+        Raises:
+            RuntimeError: Khi gọi backward trước forward.
+        """
+        if self._mask is None:
+            raise RuntimeError("Lỗi gọi backward trước forward.")
+        return grad * self._mask
+
+
+class Sigmoid(Layer):
+    """Layer Sigmoid biến đổi y = 1 / (1 + exp(-x)).
+
+    Biến đổi từng phần tử và không có tham số cần học.
+    """
+
+    def __init__(self) -> None:
+        """Khởi tạo layer Sigmoid, chưa có y cho đến khi forward."""
+        super().__init__()
+        self._y: NDArray[np.float64] | None = None
+
+    def forward(self, x: NDArray[np.float64]) -> NDArray[np.float64]:
+        """Lan truyền xuôi giá trị qua layer sigmoid.
+
+        Lưu lại kết quả của forward để dùng cho backward.
+        Tách riêng hai công thức tuỳ vào dấu của x để tránh tràn số.
+
+        Args:
+            x: Mảng giá trị đầu ra của layer liền trước (hoặc mảng input),
+                shape bất kỳ.
+
+        Returns:
+            Mảng giá trị đầu ra sau tính toán, layer liền sau nhận (hoặc xuất output),
+                cùng shape với x.
+        """
+        mask = x >= 0
+        y = np.empty_like(x)
+        y[mask] = 1.0 / (1.0 + np.exp(-x[mask]))
+        y[~mask] = np.exp(x[~mask]) / (1.0 + np.exp(x[~mask]))
+        self._y = y
+        return y
+
+    def backward(self, grad: NDArray[np.float64]) -> NDArray[np.float64]:
+        """Lan truyền ngược gradient qua layer sigmoid.
+
+        Dùng đầu ra y đã lưu, grad * y * (1 - y).
+
+        Args:
+            grad: Gradient của loss theo đầu ra của layer,
+                shape bất kỳ.
+
+        Returns:
+            Gradient của loss theo đầu vào của layer,
+                cùng shape với grad.
+
+        Raises:
+            RuntimeError: Khi gọi backward trước forward.
+        """
+        if self._y is None:
+            raise RuntimeError("Lỗi gọi backward trước forward.")
+        return grad * self._y * (1 - self._y)
