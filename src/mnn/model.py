@@ -26,7 +26,7 @@ class Sequential:
             layer: Đối tượng kế thừa ``Layer``.
 
         Raises:
-            TpyeError: Nếu ``layer`` không phải là ``Layer``.
+            TypeError: Nếu ``layer`` không phải là ``Layer``.
             ValueError: Nếu ``layer`` đã tồn tại trong mô hình.
         """
         if not isinstance(layer, Layer):
@@ -54,4 +54,4 @@ class Sequential:
     def __repr__(self) -> str:
         """Trả về chuỗi mô tả mô hình Sequential."""
         inner = ", ".join(repr(layer) for layer in self._layers)
-        return f"Sequential({inner})"
+        return f"Sequential([{inner}])"
