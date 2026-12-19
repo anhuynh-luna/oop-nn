@@ -1,6 +1,7 @@
 """mnn: thư viện mạng neuron nhỏ viết bằng numpy, theo phong cách keras."""
 
 from mnn.layers import Dense, Layer, ReLU, Sigmoid, he_normal, xavier_normal
+from mnn.losses import MSE, Loss
 from mnn.model import Sequential
 from mnn.optimizers import SGD, Optimizer
 from mnn.protocols import HasParameters
@@ -19,4 +20,6 @@ __all__ = [
     "Optimizer",
     "SGD",
     "Sequential",
+    "Loss",
+    "MSE",
 ]
