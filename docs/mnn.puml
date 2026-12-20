@@ -1,0 +1,167 @@
+@startuml
+skinparam classAttributeIconSize 0
+skinparam packageStyle rectangle
+hide empty members
+left to right direction
+
+package "mnn" {
+interface HasParameters {
++ parameters() : list[Tensor]
+}
+
+class Tensor {
+- _data : NDArray[np.float64]
+- _grad : NDArray[np.float64]
++ data : NDArray[np.float64]
++ grad : NDArray[np.float64]
++ zero_grad() : void
++ repr() : str
+}
+
+class Dataset {
+- _X : NDArray[np.float64]
+- _y : NDArray[Any]
++ {static} from_csv(path, delimiter=",") : Dataset
++ X : NDArray[np.float64]
++ y : NDArray[Any]
++ len() : int
++ batches(batch_size, shuffle=True, rng=None) : Iterator
++ split(ratio, rng=None) : tuple[Dataset, Dataset]
+}
+
+abstract class Layer {
+# _training : bool
++ {abstract} forward(x) : NDArray[np.float64]
++ {abstract} backward(grad) : NDArray[np.float64]
++ parameters() : list[Tensor]
+}
+
+class Dense {
+- _W : Tensor
+- _b : Tensor
++ forward(x) : NDArray[np.float64]
++ backward(grad) : NDArray[np.float64]
++ parameters() : list[Tensor]
+}
+
+abstract class Activation {
++ forward(x) : NDArray[np.float64]
++ backward(grad) : NDArray[np.float64]
+}
+
+class ReLU {
++ forward(x) : NDArray[np.float64]
++ backward(grad) : NDArray[np.float64]
+}
+
+class Sigmoid {
++ forward(x) : NDArray[np.float64]
++ backward(grad) : NDArray[np.float64]
+}
+}
+
+' Generalization
+Layer <|-- Dense
+Layer <|-- Activation
+Activation <|-- ReLU
+Activation <|-- Sigmoid
+
+' Realization
+Dense ..|> HasParameters : implements
+
+' Composition
+Dense "1" *-- "2" Tensor : _W, _b
+
+' Dependency
+Dataset ..> Tensor : shapes / batches
+
+note right of Dataset
+Đọc CSV (xor.csv, iris.csv),
+chia mini-batch có seed.
+Các lớp Loss, Optimizer, Sequential
+sẽ bổ sung ở bản cập nhật sau.
+end note
+@enduml@startuml
+skinparam classAttributeIconSize 0
+skinparam packageStyle rectangle
+hide empty members
+left to right direction
+
+package "mnn" {
+interface HasParameters {
++ parameters() : list[Tensor]
+}
+
+class Tensor {
+- _data : NDArray[np.float64]
+- _grad : NDArray[np.float64]
++ data : NDArray[np.float64]
++ grad : NDArray[np.float64]
++ zero_grad() : void
++ repr() : str
+}
+
+class Dataset {
+- _X : NDArray[np.float64]
+- _y : NDArray[Any]
++ {static} from_csv(path, delimiter=",") : Dataset
++ X : NDArray[np.float64]
++ y : NDArray[Any]
++ len() : int
++ batches(batch_size, shuffle=True, rng=None) : Iterator
++ split(ratio, rng=None) : tuple[Dataset, Dataset]
+}
+
+abstract class Layer {
+# _training : bool
++ {abstract} forward(x) : NDArray[np.float64]
++ {abstract} backward(grad) : NDArray[np.float64]
++ parameters() : list[Tensor]
+}
+
+class Dense {
+- _W : Tensor
+- _b : Tensor
++ forward(x) : NDArray[np.float64]
++ backward(grad) : NDArray[np.float64]
++ parameters() : list[Tensor]
+}
+
+abstract class Activation {
++ forward(x) : NDArray[np.float64]
++ backward(grad) : NDArray[np.float64]
+}
+
+class ReLU {
++ forward(x) : NDArray[np.float64]
++ backward(grad) : NDArray[np.float64]
+}
+
+class Sigmoid {
++ forward(x) : NDArray[np.float64]
++ backward(grad) : NDArray[np.float64]
+}
+}
+
+' Generalization
+Layer <|-- Dense
+Layer <|-- Activation
+Activation <|-- ReLU
+Activation <|-- Sigmoid
+
+' Realization
+Dense ..|> HasParameters : implements
+
+' Composition
+Dense "1" *-- "2" Tensor : _W, _b
+
+' Dependency
+Dataset ..> Tensor : shapes / batches
+
+note right of Dataset
+Đọc CSV (xor.csv, iris.csv),
+chia mini-batch có seed.
+Các lớp Loss, Optimizer, Sequential
+sẽ bổ sung ở bản cập nhật sau.
+end note
+@enduml
