@@ -1,5 +1,6 @@
 """mnn: thư viện mạng neuron nhỏ viết bằng numpy, theo phong cách keras."""
 
+from mnn.data import Dataset
 from mnn.layers import Dense, Layer, ReLU, Sigmoid, he_normal, xavier_normal
 from mnn.losses import MSE, Loss
 from mnn.model import Sequential
@@ -9,6 +10,7 @@ from mnn.tensor import Tensor
 
 __version__ = "0.1.0"
 __all__ = [
+    "Dataset",
     "Tensor",
     "Layer",
     "HasParameters",
