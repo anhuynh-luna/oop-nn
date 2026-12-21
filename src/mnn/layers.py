@@ -314,3 +314,57 @@ class Sigmoid(Layer):
         if self._y is None:
             raise RuntimeError("Lỗi gọi backward trước forward.")
         return grad * self._y * (1 - self._y)
+
+
+class Softmax(Layer):
+    """Layer Softmax biến đổi đầu vào thành phân phối xác suất.
+
+    Tính trên từng hàng: y_i = exp(x_i) / sum(exp(x)).
+    Không có tham số cần học.
+    Không đặt trước CrossEntropy khi train, vì CrossEntropy nhận logits.
+    """
+
+    def __init__(self) -> None:
+        """Khởi tạo layer softmax, chưa có y cho đến khi forward."""
+        super().__init__()
+        self._y: NDArray[np.float64] | None = None
+
+    def forward(self, x: NDArray[np.float64]) -> NDArray[np.float64]:
+        """Lan truyền xuôi giá trị qua layer softmax.
+
+        Lưu lại kết quả của forward để dùng cho backward.
+        Xử lý số mũ bằng x_i - max(x) để không tràn số.
+
+        Args:
+            x: Mảng giá trị đầu ra của layer liền trước (hoặc mảng input),
+                shape: (N, C) với C là số lớp.
+
+        Returns:
+            Mảng giá trị đầu ra sau tính toán, layer liền sau nhận (hoặc xuất output),
+                cùng shape với x.
+        """
+        max_x = x.max(axis=1, keepdims=True)
+        y = np.exp(x - max_x) / np.sum(np.exp(x - max_x), axis=1, keepdims=True)
+        self._y = y
+        return y
+
+    def backward(self, grad: NDArray[np.float64]) -> NDArray[np.float64]:
+        """Lan truyền ngược gradient qua layer softmax.
+
+        Dùng đầu ra y đã lưu, y * (grad - sum(grad * y)).
+
+        Args:
+            grad: Gradient của loss theo đầu ra của layer,
+                shape: (N, C) với C là số lớp.
+
+        Returns:
+            Gradient của loss theo đầu vào của layer,
+                cùng shape với grad.
+
+        Raises:
+            RuntimeError: Khi gọi backward trước forward.
+        """
+        if self._y is None:
+            raise RuntimeError("Lỗi gọi backward trước forward.")
+        mean_grad = np.sum(grad * self._y, axis=1, keepdims=True)
+        return self._y * (grad - mean_grad)
