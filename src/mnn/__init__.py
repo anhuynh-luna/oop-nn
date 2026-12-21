@@ -4,7 +4,7 @@ from mnn.data import Dataset
 from mnn.layers import Dense, Layer, ReLU, Sigmoid, he_normal, xavier_normal
 from mnn.losses import MSE, Loss
 from mnn.model import Sequential
-from mnn.optimizers import SGD, Optimizer
+from mnn.optimizers import SGD, Optimizer, SGDm
 from mnn.protocols import HasParameters
 from mnn.tensor import Tensor
 
@@ -21,6 +21,7 @@ __all__ = [
     "Sigmoid",
     "Optimizer",
     "SGD",
+    "SGDm",
     "Sequential",
     "Loss",
     "MSE",
