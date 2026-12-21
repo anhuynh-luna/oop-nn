@@ -90,13 +90,13 @@ class SGDm(SGD):
 
         Args:
             lr: Tốc độ học, mặc định ``0.01``.
-            beta: Hệ số momentum trong khoãng ``[0.0, 0.1)``.
+            beta: Hệ số momentum trong khoảng ``[0.0, 1.0)``.
 
         Raises:
-            ValueError: Nếu ``beta`` không nằm trong ``[0.0, 0.1)``.
+            ValueError: Nếu ``beta`` không nằm trong ``[0.0, 1.0)``.
         """
         super().__init__(lr)
-        if not 0.0 <= beta <= 1.0:
+        if not 0.0 <= beta < 1.0:
             raise ValueError("beta phải nằm trong [0.0, 1.0)")
         self.beta: float = beta
         self._velocity: dict[int, NDArray[np.float64]] = {}
