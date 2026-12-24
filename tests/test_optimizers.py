@@ -1,7 +1,7 @@
 import numpy as np
 import pytest
 
-from mnn import SGD, Optimizer, Tensor
+from mnn import SGD, Optimizer, SGDm, Tensor
 
 
 class FakeModel:
@@ -77,3 +77,49 @@ def test_sgd_multiple_steps() -> None:
 def test_sgd_repr() -> None:
     opt = SGD(lr=0.01)
     assert repr(opt) == "SGD(lr=0.01)"
+
+def test_sgdm_inherits_sgd() -> None:
+    assert issubclass(SGDm, SGD)
+
+
+@pytest.mark.parametrize("bad_beta", [-0.1, 1.0, 1.5])
+def test_sgdm_invalid_beta(bad_beta: float) -> None:
+    with pytest.raises(ValueError):
+        SGDm(lr=0.1, beta=bad_beta)
+
+
+def test_sgdm_invalid_lr() -> None:
+    with pytest.raises(ValueError):
+        SGDm(lr=0.0, beta=0.9)
+
+
+def test_sgdm_two_steps_momentum() -> None:
+    p = Tensor([10.0])
+    p.grad[...] = [2.0]
+    model = FakeModel([p])
+    opt = SGDm(lr=0.1, beta=0.5)
+
+    # Bước 1: v1 = 0.5 * 0 - 0.1 * 2 = -0.2 -> p = 9.8
+    opt.step(model)
+    np.testing.assert_allclose(p.data, [9.8])
+
+    # Bước 2: v2 = 0.5 * (-0.2) - 0.1 * 2 = -0.3 -> p = 9.5
+    opt.step(model)
+    np.testing.assert_allclose(p.data, [9.5])
+
+
+def test_sgdm_separate_velocity_per_parameter(fake_model: FakeModel, params: list[Tensor]) -> None:
+    w, b = params
+    opt = SGDm(lr=0.1, beta=0.5)
+    opt.step(fake_model)
+    opt.step(fake_model)
+
+    # w: grad=[0.5, -1.0] -> v2=[-0.075, 0.15], total=[-0.125, 0.25]
+    np.testing.assert_allclose(w.data, [0.875, -1.75])
+    # b: grad=[0.0, 1.0] -> v2=[0.0, -0.15], total=[0.0, -0.25]
+    np.testing.assert_allclose(b.data, [0.0, 0.75])
+
+
+def test_sgdm_repr() -> None:
+    opt = SGDm(lr=0.01, beta=0.9)
+    assert repr(opt) == "SGDm(lr=0.01, beta=0.9)"
