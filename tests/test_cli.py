@@ -1,4 +1,3 @@
-from pathlib import Path
 from mnn.__main__ import build_parser
 
 
