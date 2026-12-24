@@ -1,167 +1,167 @@
 @startuml
 skinparam classAttributeIconSize 0
 skinparam packageStyle rectangle
-hide empty members
+skinparam linetype ortho
 left to right direction
+title Mini Neural Network Framework - Class Diagram
 
 package "mnn" {
-interface HasParameters {
-+ parameters() : list[Tensor]
-}
+  interface HasParameters {
+    + parameters() : list[Tensor]
+  }
 
-class Tensor {
-- _data : NDArray[np.float64]
-- _grad : NDArray[np.float64]
-+ data : NDArray[np.float64]
-+ grad : NDArray[np.float64]
-+ zero_grad() : void
-+ repr() : str
-}
+  class Tensor {
+    + data : NDArray[np.float64]
+    + grad : NDArray[np.float64]
+    + shape : tuple[int, ...]
+    + zero_grad() : void
+  }
 
-class Dataset {
-- _X : NDArray[np.float64]
-- _y : NDArray[Any]
-+ {static} from_csv(path, delimiter=",") : Dataset
-+ X : NDArray[np.float64]
-+ y : NDArray[Any]
-+ len() : int
-+ batches(batch_size, shuffle=True, rng=None) : Iterator
-+ split(ratio, rng=None) : tuple[Dataset, Dataset]
-}
+  class Dataset {
+    - _X : NDArray[np.float64]
+    - _y : NDArray[Any]
+    + {static} from_csv(path, delimiter=",") : Dataset
+    + X : NDArray[np.float64]
+    + y : NDArray[Any]
+    + len() : int
+    + batches(batch_size, shuffle=True, rng=None) : Iterator
+    + split(ratio, rng=None) : tuple[Dataset, Dataset]
+  }
 
-abstract class Layer {
-# _training : bool
-+ {abstract} forward(x) : NDArray[np.float64]
-+ {abstract} backward(grad) : NDArray[np.float64]
-+ parameters() : list[Tensor]
-}
+  abstract class Layer {
+    {static} _counter : dict[str, int]
+    + training : bool
+    + name : str
+    + {abstract} forward(x) : NDArray[np.float64]
+    + {abstract} backward(grad) : NDArray[np.float64]
+    + parameters() : list[Tensor]
+  }
 
-class Dense {
-- _W : Tensor
-- _b : Tensor
-+ forward(x) : NDArray[np.float64]
-+ backward(grad) : NDArray[np.float64]
-+ parameters() : list[Tensor]
-}
+  class Dense {
+    - in_features : int
+    - out_features : int
+    - _x : NDArray[np.float64] | None
+    + W : Tensor
+    + b : Tensor
+    + forward(x) : NDArray[np.float64]
+    + backward(grad) : NDArray[np.float64]
+    + parameters() : list[Tensor]
+  }
 
-abstract class Activation {
-+ forward(x) : NDArray[np.float64]
-+ backward(grad) : NDArray[np.float64]
-}
+  class ReLU {
+    - _mask : NDArray[np.bool_] | None
+    + forward(x) : NDArray[np.float64]
+    + backward(grad) : NDArray[np.float64]
+  }
 
-class ReLU {
-+ forward(x) : NDArray[np.float64]
-+ backward(grad) : NDArray[np.float64]
-}
+  class Sigmoid {
+    - _y : NDArray[np.float64] | None
+    + forward(x) : NDArray[np.float64]
+    + backward(grad) : NDArray[np.float64]
+  }
 
-class Sigmoid {
-+ forward(x) : NDArray[np.float64]
-+ backward(grad) : NDArray[np.float64]
-}
+  class Softmax {
+    - _y : NDArray[np.float64] | None
+    + forward(x) : NDArray[np.float64]
+    + backward(grad) : NDArray[np.float64]
+  }
+
+  abstract class Loss {
+    + {abstract} forward(pred, target) : float
+    + {abstract} backward() : NDArray[np.float64]
+  }
+
+  class MSE {
+    - _pred : NDArray[np.float64] | None
+    - _target : NDArray[np.float64] | None
+    + forward(pred, target) : float
+    + backward() : NDArray[np.float64]
+  }
+
+  class CrossEntropy {
+    - _probs : NDArray[np.float64] | None
+    - _labels : NDArray[np.int64] | None
+    + forward(pred, target) : float
+    + backward() : NDArray[np.float64]
+  }
+
+  abstract class Optimizer {
+    - _lr : float
+    + lr : float
+    + step(source : HasParameters) : void
+    + {abstract} _update(p : Tensor) : void
+  }
+
+  class SGD {
+    + _update(p : Tensor) : void
+  }
+
+  class SGDm {
+    - beta : float
+    - _velocity : dict[int, NDArray]
+    + _update(p : Tensor) : void
+  }
+
+  class Sequential {
+    - _layers : list[Layer]
+    - _loss : Loss | None
+    - _optimizer : Optimizer | None
+    + add(layer : Layer) : void
+    + compile(loss : Loss, optimizer : Optimizer) : void
+    + parameters() : list[Tensor]
+    + fit(dataset : Dataset, epochs : int, batch_size : int, rng : Generator | None) : list[float]
+    + predict(x) : NDArray[np.float64]
+    + train() : void
+    + eval() : void
+  }
+
+  class "he_normal(...)" as he_normal <<function>> {
+  }
+
+  class "xavier_normal(...)" as xavier_normal <<function>> {
+  }
+
+  class "train_xor(...)" as train_xor <<function>> {
+  }
 }
 
 ' Generalization
 Layer <|-- Dense
-Layer <|-- Activation
-Activation <|-- ReLU
-Activation <|-- Sigmoid
+Layer <|-- ReLU
+Layer <|-- Sigmoid
+Layer <|-- Softmax
+Loss <|-- MSE
+Loss <|-- CrossEntropy
+Optimizer <|-- SGD
+SGD <|-- SGDm
 
 ' Realization
-Dense ..|> HasParameters : implements
+Dense ..|> HasParameters
+Sequential ..|> HasParameters
 
-' Composition
-Dense "1" *-- "2" Tensor : _W, _b
+' Composition, aggregation, dependency
+Dense "1" *-- "2" Tensor : W, b
+Sequential "1" o-- "*" Layer : contains
+Sequential "1" --> "1" Loss : uses
+Sequential "1" --> "1" Optimizer : uses
+Sequential ..> Dataset : trains
+Optimizer ..> HasParameters : updates
+Dense ..> he_normal : default init
+Dense ..> xavier_normal : selectable init
+train_xor ..> Dataset : reads
+train_xor ..> Sequential : creates
+train_xor ..> Dense : creates
+train_xor ..> MSE : creates
+train_xor ..> SGD : creates
 
-' Dependency
-Dataset ..> Tensor : shapes / batches
-
-note right of Dataset
-Đọc CSV (xor.csv, iris.csv),
-chia mini-batch có seed.
-Các lớp Loss, Optimizer, Sequential
-sẽ bổ sung ở bản cập nhật sau.
+note bottom of HasParameters
+  typing.Protocol:
+  Optimizer only depends on parameters(),
+  not on concrete Layer or Sequential implementations.
 end note
-@enduml@startuml
-skinparam classAttributeIconSize 0
-skinparam packageStyle rectangle
-hide empty members
-left to right direction
 
-package "mnn" {
-interface HasParameters {
-+ parameters() : list[Tensor]
-}
-
-class Tensor {
-- _data : NDArray[np.float64]
-- _grad : NDArray[np.float64]
-+ data : NDArray[np.float64]
-+ grad : NDArray[np.float64]
-+ zero_grad() : void
-+ repr() : str
-}
-
-class Dataset {
-- _X : NDArray[np.float64]
-- _y : NDArray[Any]
-+ {static} from_csv(path, delimiter=",") : Dataset
-+ X : NDArray[np.float64]
-+ y : NDArray[Any]
-+ len() : int
-+ batches(batch_size, shuffle=True, rng=None) : Iterator
-+ split(ratio, rng=None) : tuple[Dataset, Dataset]
-}
-
-abstract class Layer {
-# _training : bool
-+ {abstract} forward(x) : NDArray[np.float64]
-+ {abstract} backward(grad) : NDArray[np.float64]
-+ parameters() : list[Tensor]
-}
-
-class Dense {
-- _W : Tensor
-- _b : Tensor
-+ forward(x) : NDArray[np.float64]
-+ backward(grad) : NDArray[np.float64]
-+ parameters() : list[Tensor]
-}
-
-abstract class Activation {
-+ forward(x) : NDArray[np.float64]
-+ backward(grad) : NDArray[np.float64]
-}
-
-class ReLU {
-+ forward(x) : NDArray[np.float64]
-+ backward(grad) : NDArray[np.float64]
-}
-
-class Sigmoid {
-+ forward(x) : NDArray[np.float64]
-+ backward(grad) : NDArray[np.float64]
-}
-}
-
-' Generalization
-Layer <|-- Dense
-Layer <|-- Activation
-Activation <|-- ReLU
-Activation <|-- Sigmoid
-
-' Realization
-Dense ..|> HasParameters : implements
-
-' Composition
-Dense "1" *-- "2" Tensor : _W, _b
-
-' Dependency
-Dataset ..> Tensor : shapes / batches
-
-note right of Dataset
-Đọc CSV (xor.csv, iris.csv),
-chia mini-batch có seed.
-Các lớp Loss, Optimizer, Sequential
-sẽ bổ sung ở bản cập nhật sau.
+note right of Layer
+  ABC: forward() and backward()
+  are abstract methods implemented by all layers.
 end note
 @enduml

@@ -1,0 +1,100 @@
+% De xuat Moc 1 - Nhom 8
+\documentclass[10pt,a4paper]{article}
+\usepackage[margin=1.2cm]{geometry}
+\usepackage[vietnamese]{babel}
+\usepackage[utf8]{inputenc}
+\usepackage[T5]{fontenc}
+\usepackage{longtable,tabularx,array,booktabs}
+\usepackage{enumitem}
+\usepackage[hidelinks]{hyperref}
+\usepackage{microtype}
+
+\renewcommand{\arraystretch}{1.05}
+\setlist[itemize]{leftmargin=5mm,itemsep=0.7mm,topsep=0.7mm}
+
+\title{\textbf{ĐỀ XUẤT MỐC 1}\\
+\large Đề tài 5: Mini Neural Network Framework}
+\author{Nhóm 8 -- Học phần Phương pháp Lập trình Hướng Đối Tượng\\HK1 2026--2027}
+\date{}
+
+\begin{document}
+\maketitle
+
+\section{Thông tin nhóm}
+\begin{table}[ht]
+\centering
+\begin{tabularx}{\textwidth}{>{\centering\arraybackslash}p{2.5cm}
+>{\centering\arraybackslash}p{4.5cm}X}
+\toprule
+\textbf{MSSV} & \textbf{Họ và tên} & \textbf{Vai trò dự kiến mốc 1} \\
+\midrule
+25122057 & Phạm Nguyễn Quốc Vinh & Dữ liệu, Tensor và kiểm thử \\
+25122058 & Huỳnh Tường Ân & Kiến trúc Sequential, loss và tài liệu \\
+25122059 & Lê Tuấn Anh & Layer, optimizer, CLI và tích hợp \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Tên đề tài và mô tả bài toán}
+Nhóm lựa chọn \textbf{Đề tài 5 -- Mini Neural Network Framework}: xây dựng thư viện mạng nơ-ron nhỏ theo phong cách PyTorch/Keras bằng \texttt{numpy}, không dùng framework học máy có sẵn.
+
+Hệ thống gồm \texttt{Tensor}, \texttt{Dataset}, các tầng \texttt{Layer}, hàm mất mát \texttt{Loss}, bộ tối ưu \texttt{Optimizer} và mô hình \texttt{Sequential}. Người dùng có thể ghép mạng, huấn luyện mini-batch, dự đoán kết quả và chạy demo XOR qua terminal.
+
+\section{Phạm vi chức năng và kế hoạch hoàn thành}
+\begin{longtable}{>{\centering\arraybackslash}p{0.65cm}
+>{\raggedright\arraybackslash}p{7.2cm}
+>{\raggedright\arraybackslash}p{2.5cm}
+>{\centering\arraybackslash}p{1.75cm}
+>{\centering\arraybackslash}p{1.7cm}}
+\toprule
+\textbf{STT} & \textbf{Chức năng yêu cầu} & \textbf{Người phụ trách} & \textbf{Tuần dự kiến} & \textbf{Phạm vi} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{STT} & \textbf{Chức năng yêu cầu} & \textbf{Người phụ trách} & \textbf{Tuần dự kiến} & \textbf{Phạm vi} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+
+1 & \textbf{Các tầng mạng nơ-ron.}\newline
+\texttt{Dense}, \texttt{ReLU}, \texttt{Sigmoid} cài forward/backward ở Mốc 1; \texttt{Softmax} và \texttt{Dropout} hoàn thiện ở Mốc 2. & Lê Tuấn Anh & Tuần 8--12 & M1/M2 \\[1mm]
+
+2 & \textbf{Sequential và hàm mất mát.}\newline
+\texttt{Sequential} ghép tầng và \texttt{MSE} ở Mốc 1; \texttt{CrossEntropy} hoàn thiện ở Mốc 2. & Huỳnh Tường Ân & Tuần 8--12 & M1/M2 \\[1mm]
+
+3 & \textbf{Bộ tối ưu SGD và SGD Momentum.}\newline
+Hai bộ tối ưu hoán đổi được khi compile mô hình. & Lê Tuấn Anh & Tuần 9--11 & M1 \\[1mm]
+
+4 & \textbf{Huấn luyện mini-batch.}\newline
+Vòng huấn luyện và ghi loss theo epoch ở Mốc 1; accuracy và early stopping hoàn thiện ở Mốc 2. & Phạm Nguyễn Quốc Vinh & Tuần 10--12 & M1/M2 \\[1mm]
+
+5 & \textbf{Lưu và tải mô hình bằng JSON.}\newline
+Lưu trọng số và tạo mô hình từ file cấu hình dự kiến hoàn thiện ở Mốc 2. & Huỳnh Tường Ân & Tuần 11--13 & M2 \\[1mm]
+
+6 & \textbf{Tensor và Tensor autograd.}\newline
+\texttt{Tensor} data/gradient và backward của \texttt{Dense} ở Mốc 1; autograd cho phép +, *, @ hoàn thiện ở Mốc 2. & Phạm Nguyễn Quốc Vinh & Tuần 9--13 & M1/M2 \\[1mm]
+
+7 & \textbf{Huấn luyện XOR, Iris và MNIST rút gọn.}\newline
+XOR và demo terminal ở Mốc 1; Iris và MNIST rút gọn hoàn thiện ở Mốc 2. & Cả nhóm & Tuần 11--13 & M1/M2 \\
+\end{longtable}
+
+\noindent\textbf{Ranh giới Mốc 1:} package, \texttt{src/tests/pyproject.toml}, \texttt{Tensor} cơ bản, \texttt{Dataset}, \texttt{Dense/ReLU/Sigmoid}, \texttt{MSE}, \texttt{SGD/SGDm}, \texttt{Sequential}, unit test đầu tiên và demo XOR. \texttt{Dropout}, \texttt{Softmax}, \texttt{CrossEntropy}, early stopping, accuracy, lưu/tải JSON, Tensor autograd cho phép +, *, @, Iris và MNIST rút gọn thuộc phạm vi hoàn thiện Mốc 2.
+
+\section{Thiết kế kiến trúc mốc 1}
+\begin{itemize}
+\item \texttt{Layer} và \texttt{Loss} là hai lớp cơ sở trừu tượng kế thừa \texttt{ABC}; \texttt{Dense}, \texttt{ReLU}, \texttt{Sigmoid} ghi đè forward/backward.
+\item \texttt{Optimizer} kế thừa \texttt{ABC}; \texttt{SGD} và \texttt{SGDm} cung cấp hai chiến lược cập nhật.
+\item \texttt{HasParameters} là \texttt{typing.Protocol}. Optimizer nhận đối tượng chứa \texttt{parameters()} thay vì phụ thuộc trực tiếp vào \texttt{Dense} hoặc \texttt{Sequential}.
+\item \texttt{Sequential} dùng aggregation chứa \texttt{Layer}; \texttt{Dense} dùng composition chứa hai \texttt{Tensor} W và b.
+\item \texttt{Dataset.from\_csv()} là alternative constructor. \texttt{he\_normal} và \texttt{xavier\_normal} được truyền làm hàm khởi tạo trọng số.
+\item \texttt{python -m mnn xor} gọi \texttt{train\_xor()} để đọc dữ liệu, tạo mô hình, huấn luyện và in kết quả.
+\end{itemize}
+
+\section{Kiểm thử và đối chiếu nộp}
+Repository dùng cấu trúc \texttt{src/}, \texttt{tests/}, \texttt{data/}, \texttt{docs/} và \texttt{pyproject.toml}. Kiểm tra bắt buộc: \texttt{ruff check .}, \texttt{mypy --strict src} và \texttt{pytest --cov=src --cov-report=term-missing}. Test cố định seed để kết quả tái lập.
+
+\textbf{Khai báo công cụ AI:} GitHub Copilot hỗ trợ soát mã, tạo khung LaTeX và rà lệnh kiểm tra; thành viên nhóm kiểm tra thiết kế, nội dung và kết quả trước nộp.
+
+\textbf{Đóng gói:} \texttt{Nhom08\_Moc1.zip}; gắn tag Git \texttt{moc1}. Đóng gói đầy đủ \texttt{DeXuat.pdf}, \texttt{src/}, \texttt{tests/}, \texttt{data/}, \texttt{pyproject.toml}, \texttt{README.md}, \texttt{KiemTra.txt}, \texttt{Repo.txt}, \texttt{ClassDiagram.png} và \texttt{docs/mnn.puml}.
+\end{document}
