@@ -2,50 +2,67 @@
 skinparam classAttributeIconSize 0
 skinparam packageStyle rectangle
 skinparam linetype ortho
-left to right direction
 title Mini Neural Network Framework - Class Diagram
 
 package "mnn" {
-  interface HasParameters {
+  interface HasParameters <<Protocol>>{
     + parameters() : list[Tensor]
   }
 
   class Tensor {
     + data : NDArray[np.float64]
     + grad : NDArray[np.float64]
-    + shape : tuple[int, ...]
-    + zero_grad() : void
+    + shape : tuple[int, ...] {readOnly}
+    - _parents : tuple[Tensor, ...]
+    - _backward_fn : Callable[[], None] | None
+    + zero_grad() : None
+    + backward() : None
+    + __add__(other : Tensor) : Tensor
+    + __mul__(other : Tensor) : Tensor
+    + __matmul__(other : Tensor) : Tensor
+    - {static} _unbroadcast(grad, shape) : NDArray[np.float64]
+    + __repr__() : str
   }
 
   class Dataset {
     - _X : NDArray[np.float64]
     - _y : NDArray[Any]
-    + {static} from_csv(path, delimiter=",") : Dataset
-    + X : NDArray[np.float64]
-    + y : NDArray[Any]
-    + len() : int
-    + batches(batch_size, shuffle=True, rng=None) : Iterator
+    + {static} from_csv(path, delimiter=",") : Dataset <<classmethod>>
+    + X : NDArray[np.float64] {readOnly}
+    + y : NDArray[Any] {readOnly}
+    + __len__() : int
+    + batches(batch_size, shuffle=True, rng=None) : Iterator <<generator>>
     + split(ratio, rng=None) : tuple[Dataset, Dataset]
   }
 
+  class ReprMixin <<mixin>> {
+    + __repr__() : str
+  }
+
   abstract class Layer {
-    {static} _counter : dict[str, int]
+    - {static} _counter : dict[str, int]
+    - {static} _registry : dict[str, type[Layer]]
     + training : bool
     + name : str
     + {abstract} forward(x) : NDArray[np.float64]
     + {abstract} backward(grad) : NDArray[np.float64]
     + parameters() : list[Tensor]
+    + get_config() : dict[str, Any]
   }
 
   class Dense {
-    - in_features : int
-    - out_features : int
+    - _in_features : int
+    - _out_features : int
     - _x : NDArray[np.float64] | None
     + W : Tensor
     + b : Tensor
+    + in_features : int {readOnly}
+    + out_features : int {readOnly}
+    + __init__(in_features, out_features, rng=None, init=he_normal)
     + forward(x) : NDArray[np.float64]
     + backward(grad) : NDArray[np.float64]
     + parameters() : list[Tensor]
+    + get_config() : dict[str, Any]
   }
 
   class ReLU {
@@ -64,6 +81,16 @@ package "mnn" {
     - _y : NDArray[np.float64] | None
     + forward(x) : NDArray[np.float64]
     + backward(grad) : NDArray[np.float64]
+  }
+
+  class Dropout {
+    - _p : float
+    - _rng : Generator
+    - _mask : NDArray[np.bool_] | None
+    + p : float {0 <= p < 1}
+    + forward(x) : NDArray[np.float64]
+    + backward(grad) : NDArray[np.float64]
+    + get_config() : dict[str, Any]
   }
 
   abstract class Loss {
@@ -87,33 +114,90 @@ package "mnn" {
 
   abstract class Optimizer {
     - _lr : float
-    + lr : float
-    + step(source : HasParameters) : void
-    + {abstract} _update(p : Tensor) : void
+    + lr : float {> 0}
+    + step(source : HasParameters) : None
+    # {abstract} _update(p : Tensor) : None
+    + __repr__() : str
   }
 
   class SGD {
-    + _update(p : Tensor) : void
+    # _update(p : Tensor) : None
   }
 
   class SGDm {
-    - beta : float
+    + beta : float
     - _velocity : dict[int, NDArray]
-    + _update(p : Tensor) : void
+    # _update(p : Tensor) : None
+    + __repr__() : str
+  }
+
+  class Adam {
+    + beta1 : float
+    + beta2 : float
+    + eps : float
+    - _m : dict[int, NDArray]
+    - _v : dict[int, NDArray]
+    - _t : dict[int, int]
+    # _update(p : Tensor) : None
+    + __repr__() : str
   }
 
   class Sequential {
     - _layers : list[Layer]
     - _loss : Loss | None
     - _optimizer : Optimizer | None
-    + add(layer : Layer) : void
-    + compile(loss : Loss, optimizer : Optimizer) : void
+    + add(layer : Layer) : None
+    + compile(loss : Loss, optimizer : Optimizer) : None
     + parameters() : list[Tensor]
-    + fit(dataset : Dataset, epochs : int, batch_size : int, rng : Generator | None) : list[float]
+    + fit(dataset : Dataset, epochs : int, batch_size : int, rng : Generator | None, callbacks : Sequence[Callback]) : list[float]
     + predict(x) : NDArray[np.float64]
-    + train() : void
-    + eval() : void
+    + train() : None
+    + eval() : None
+    + save(path) : None
+    + load(path) : None
+    + save_config(path) : None
+    + {static} from_config(path) : Sequential <<classmethod>>
+    + __len__() : int
+    + __iter__() : Iterator[Layer]
+    + __contains__(layer : object) : bool
+    + __repr__() : str
   }
+
+  abstract class Callback {
+    + should_stop : bool
+    + {abstract} on_epoch_end(model : HasParameters, log : EpochLog) : None
+  }
+
+  class History {
+    + logs : list[EpochLog]
+    + on_epoch_end(model, log) : None
+  }
+
+  class EarlyStopping {
+    + patience : int {> 0}
+    - _best_loss : float
+    - _wait : int
+    - _best_weights : list[NDArray]
+    + on_epoch_end(model, log) : None
+  }
+
+  class EpochLog <<dataclass(frozen=True, order=True)>> {
+    + epoch : int {readOnly}
+    + loss : float {readOnly}
+    + accuracy : float | None {readOnly}
+  }
+
+  class EvalMode <<context manager>> {
+    - _model : Sequential
+    - _saved_modes : list[bool]
+    + __enter__() : Sequential
+    + __exit__(exc_type, exc, tb) : None
+  }
+
+  class NeuralNetworkError
+  class ShapeError
+  class HyperparameterError
+  class StateError
 
   class "he_normal(...)" as he_normal <<function>> {
   }
@@ -121,47 +205,58 @@ package "mnn" {
   class "xavier_normal(...)" as xavier_normal <<function>> {
   }
 
-  class "train_xor(...)" as train_xor <<function>> {
-  }
+  note bottom of HasParameters
+    Optimizer chỉ cần đối tượng có parameters(),
+    không cần biết đó là Layer hay Sequential.
+  end note
 }
 
+class Exception <<built-in>>
+
 ' Generalization
+ReprMixin <|-- Layer
+ReprMixin <|-- Optimizer
+ReprMixin <|-- Loss
+ReprMixin <|-- Dataset
+ReprMixin <|-- Callback
 Layer <|-- Dense
 Layer <|-- ReLU
 Layer <|-- Sigmoid
 Layer <|-- Softmax
+Layer <|-- Dropout
 Loss <|-- MSE
 Loss <|-- CrossEntropy
 Optimizer <|-- SGD
 SGD <|-- SGDm
+Optimizer <|-- Adam
+Callback <|-- History
+Callback <|-- EarlyStopping
+Exception <|-- NeuralNetworkError
+NeuralNetworkError <|-- ShapeError
+NeuralNetworkError <|-- HyperparameterError
+NeuralNetworkError <|-- StateError
 
 ' Realization
-Dense ..|> HasParameters
+Layer ..|> HasParameters
 Sequential ..|> HasParameters
 
 ' Composition, aggregation, dependency
 Dense "1" *-- "2" Tensor : W, b
-Sequential "1" o-- "*" Layer : contains
-Sequential "1" --> "1" Loss : uses
-Sequential "1" --> "1" Optimizer : uses
+Tensor "0..*" --> "0..2" Tensor : _parents
+Sequential "0..*" o-- "*" Layer : contains
+Sequential "1" --> "0..1" Loss : uses
+Sequential "1" --> "0..1" Optimizer : uses
 Sequential ..> Dataset : trains
+Sequential ..> Callback : notifies
+Sequential ..> EpochLog : creates
+History "0..*" o-- "*" EpochLog : records
+EvalMode "0..*" --> "1" Sequential : switches mode
 Optimizer ..> HasParameters : updates
 Dense ..> he_normal : default init
 Dense ..> xavier_normal : selectable init
-train_xor ..> Dataset : reads
-train_xor ..> Sequential : creates
-train_xor ..> Dense : creates
-train_xor ..> MSE : creates
-train_xor ..> SGD : creates
+HasParameters ..> Tensor : returns
+Dataset ..> ShapeError : raises
+Optimizer ..> HyperparameterError : raises
+Sequential ..> StateError : raises
 
-note bottom of HasParameters
-  typing.Protocol:
-  Optimizer only depends on parameters(),
-  not on concrete Layer or Sequential implementations.
-end note
-
-note right of Layer
-  ABC: forward() and backward()
-  are abstract methods implemented by all layers.
-end note
 @enduml
