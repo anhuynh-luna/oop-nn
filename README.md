@@ -22,8 +22,29 @@ pip install -e ".[dev]"
 
 ## Chạy
 
+Chạy demo XOR mặc định:
+
 ```bash
 python -m mnn
+```
+
+Hoặc chọn rõ subcommand và các tham số huấn luyện:
+
+```bash
+python -m mnn xor --epochs 2000 --lr 0.5 --seed 42
+```
+
+Có thể dùng dữ liệu CSV XOR khác bằng tham số `--data`:
+
+```bash
+python -m mnn xor --data data/xor.csv --epochs 2000 --lr 0.5 --seed 42
+```
+
+Xem tất cả tùy chọn:
+
+```bash
+python -m mnn --help
+python -m mnn xor --help
 ```
 
 ## Kiểm tra
