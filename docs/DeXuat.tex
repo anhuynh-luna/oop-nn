@@ -1,0 +1,183 @@
+\documentclass[10.5pt, a4paper]{article}
+\usepackage[a4paper, top=2.2cm, bottom=2.2cm, left=2.0cm, right=2.0cm]{geometry}
+\usepackage{fontspec}
+\usepackage[vietnamese, bidi=basic, provide=*]{babel}
+\babelprovide[import, onchar=ids fonts]{english}
+\babelfont{rm}{Noto Sans}
+\babelfont{sf}{Noto Sans}
+\babelfont{tt}[Scale=0.88]{Noto Sans Mono}
+
+\usepackage[table]{xcolor}
+\usepackage{enumitem}
+\usepackage{booktabs, longtable, tabularx, array}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage[hidelinks]{hyperref}
+
+% Bảng màu học thuật hiện đại
+\definecolor{primary}{HTML}{1B365D}
+\definecolor{accent}{HTML}{2B6CB0}
+\definecolor{softbg}{HTML}{F2F5F9}
+\definecolor{muted}{HTML}{4A5568}
+\definecolor{rulegray}{HTML}{CBD5E0}
+
+% Căn chỉnh khoảng cách dòng và danh sách
+\linespread{1.15}
+\setlength{\parskip}{4pt}
+\setlength{\parindent}{0pt}
+\renewcommand{\arraystretch}{1.28}
+\setlist[itemize]{label=\textcolor{accent}{\textbullet}, leftmargin=5.5mm, itemsep=1.5mm, topsep=1.5mm}
+
+% Định dạng tiêu đề mục
+\titleformat{\section}
+  {\large\bfseries\color{primary}}
+  {\thesection.}{0.5em}{}[\vspace{2pt}\textcolor{rulegray}{\titlerule[0.8pt]}]
+\titlespacing*{\section}{0pt}{14pt}{6pt}
+
+\titleformat{\subsection}
+  {\normalsize\bfseries\color{accent}}
+  {\thesubsection.}{0.5em}{}
+\titlespacing*{\subsection}{0pt}{10pt}{4pt}
+
+% Header & Footer
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\footnotesize\color{muted}Đề xuất Mốc 1 -- Nhóm 8}
+\fancyhead[R]{\footnotesize\color{muted}Đề tài 5: Mini Neural Network Framework (\texttt{mnn})}
+\fancyfoot[L]{\footnotesize\color{muted}Phương pháp Lập trình Hướng Đối Tượng (Python) -- HK1 2026--2027}
+\fancyfoot[R]{\footnotesize\color{muted}Trang \thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\headrule}{\hbox to\headwidth{\color{rulegray}\leaders\hrule height \headrulewidth\hfill}}
+\renewcommand{\footrulewidth}{0pt}
+
+\begin{document}
+\thispagestyle{plain}
+
+% Khối tiêu đề chính
+\noindent\colorbox{softbg}{%
+  \parbox{\dimexpr\textwidth-2\fboxsep\relax}{%
+    \vspace{8pt}
+    \centering
+    {\footnotesize\bfseries\color{accent} ĐỒ ÁN MÔN PHƯƠNG PHÁP LẬP TRÌNH HƯỚNG ĐỐI TƯỢNG (PYTHON) -- HK1 2026--2027}\\[5pt]
+    {\LARGE\bfseries\color{primary} ĐỀ XUẤT MỐC 1}\\[5pt]
+    {\large\bfseries Đề tài 5: Mini Neural Network Framework (Package \texttt{mnn})}\\[6pt]
+    {\normalsize\color{muted} \textbf{Nhóm 8} \quad|\quad Ngôn ngữ: Python 3.13 \quad|\quad Mốc nộp: \texttt{moc1}}
+    \vspace{8pt}
+  }%
+}
+\vspace{6pt}
+
+\section{Tên đề tài và danh sách thành viên}
+
+\noindent\textbf{Tên đề tài:} Mini Neural Network Framework (Đề tài 5 -- tên package: \texttt{mnn}).
+
+\vspace{2pt}
+\begin{table}[ht]
+\centering
+\small
+\begin{tabularx}{\textwidth}{>{\centering\arraybackslash}p{2.3cm} p{4.4cm} X}
+\toprule
+\rowcolor{softbg}
+\textbf{\color{primary}MSSV} & \textbf{\color{primary}Họ và tên} & \textbf{\color{primary}Phần phụ trách chính} \\
+\midrule
+25122057 & Phạm Nguyễn Quốc Vinh & Huấn luyện: \texttt{Optimizer}, \texttt{SGD}, \texttt{SGDm}, \texttt{Adam}, \texttt{Sequential}, \texttt{Callback}, \texttt{History}, \texttt{EarlyStopping}, huấn luyện mô hình \\
+25122058 & Huỳnh Tường Ân & Lõi toán: \texttt{Tensor}, \texttt{HasParameters}, \texttt{Layer}, \texttt{Dense}, các hàm kích hoạt, \texttt{Dropout}, \texttt{Loss}, \texttt{MSE}, \texttt{CrossEntropy}, autograd \\
+25122059 & Lê Tuấn Anh & Hạ tầng: \texttt{Dataset}, generator chia batch, lưu/tải mô hình, \texttt{from\_config}, cây exception, \texttt{ReprMixin}, \texttt{EvalMode}, vẽ đồ thị và demo \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Mô tả bài toán}
+
+Đồ án xây dựng \texttt{mnn} -- một thư viện mạng nơ-ron nhân tạo quy mô nhỏ theo phong cách PyTorch/Keras, được thiết kế hoàn toàn theo tư duy hướng đối tượng và chỉ sử dụng thư viện chuẩn Python cùng \texttt{numpy} cho phần lõi. Thư viện hỗ trợ trọn vẹn hai quy trình cốt lõi:
+
+\begin{itemize}
+    \item \textbf{Quá trình huấn luyện (Training):} Dữ liệu được quản lý qua lớp \texttt{Dataset} và chia thành các mini-batch bằng generator có hỗ trợ xáo trộn theo seed cố định. Mỗi batch đi tuần tự qua các tầng trong mô hình \texttt{Sequential} (\textit{forward}); hàm mất mát (\texttt{MSE} cho hồi quy hoặc \texttt{CrossEntropy} nhận logits cho phân loại) so sánh dự đoán với nhãn; đạo hàm lan truyền ngược qua từng tầng (\textit{backward}) để cộng dồn vào gradient của các \texttt{Tensor} tham số; cuối cùng bộ tối ưu (\texttt{SGD}, \texttt{SGDm} hoặc \texttt{Adam}) cập nhật trọng số. Sau mỗi epoch, hệ thống ghi nhận \texttt{loss} và \texttt{accuracy} qua cơ chế \texttt{Callback} (\texttt{History}, \texttt{EpochLog}) và dừng sớm bằng \texttt{EarlyStopping} khi \texttt{loss} không còn giảm.
+    \item \textbf{Quá trình suy luận (Inference):} Người dùng tải lại trọng số đã lưu (\texttt{.npz}) hoặc dựng mô hình từ tập tin cấu hình JSON thông qua \texttt{from\_config}, sau đó chuyển sang chế độ đánh giá (\texttt{eval} / context manager \texttt{EvalMode}) để chạy lan truyền xuôi dự đoán. Các tầng chỉ dùng khi huấn luyện như \texttt{Dropout} tự động tắt ở chế độ suy luận.
+    \item \textbf{Kiểm chứng và quy định kỹ thuật:} Thư viện được kiểm chứng trên ba bài toán: cổng XOR, bộ dữ liệu Iris và MNIST rút gọn. Phần lõi không sử dụng \texttt{scikit-learn}, \texttt{PyTorch} hay \texttt{TensorFlow}; \texttt{matplotlib} chỉ dùng để vẽ đồ thị \texttt{loss}/\texttt{accuracy}. Toàn bộ bộ kiểm thử cố định seed bằng \texttt{np.random.default\_rng} để đảm bảo tính tái lập và chạy hoàn toàn ngoại tuyến. Trọng tâm đánh giá là chất lượng thiết kế hướng đối tượng, không đặt nặng độ chính xác tuyệt đối của mô hình.
+\end{itemize}
+
+\section{Bảng chức năng yêu cầu, phân công và tiến độ dự kiến}
+
+Lộ trình thực hiện kéo dài 4 tuần tính từ ngày bắt đầu đồ án: \textbf{Tuần 1} (14--20/12), \textbf{Tuần 2} (21--27/12, nộp Mốc 1 ngày 26/12), \textbf{Tuần 3} (28/12--03/01), và \textbf{Tuần 4} (04--10/01, nộp Mốc 2 ngày 10/01). Ngày trong ngoặc là mốc hoàn thành dự kiến theo kế hoạch chi tiết của nhóm.
+
+\subsection{Bảy chức năng yêu cầu của Đề tài 5}
+
+{\small
+\begin{longtable}{>{\centering\arraybackslash}p{0.6cm} p{3.5cm} p{5.8cm} >{\centering\arraybackslash}p{1.8cm} >{\centering\arraybackslash}p{2.3cm} >{\centering\arraybackslash}p{0.9cm}}
+\toprule
+\rowcolor{softbg}
+\textbf{\color{primary}\#} & \textbf{\color{primary}Chức năng (Đề 5)} & \textbf{\color{primary}Thành phần chi tiết} & \textbf{\color{primary}Phụ trách} & \textbf{\color{primary}Tuần dự kiến} & \textbf{\color{primary}Mốc} \\
+\midrule
+\endfirsthead
+\toprule
+\rowcolor{softbg}
+\textbf{\color{primary}\#} & \textbf{\color{primary}Chức năng (Đề 5)} & \textbf{\color{primary}Thành phần chi tiết} & \textbf{\color{primary}Phụ trách} & \textbf{\color{primary}Tuần dự kiến} & \textbf{\color{primary}Mốc} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+
+1 & Các tầng có \texttt{forward}, \texttt{backward} tự viết & \texttt{Dense} (khởi tạo He/Xavier) & Ân & Tuần 1 (16/12) & M1 \\
+  & & \texttt{ReLU}, \texttt{Sigmoid} & Ân & Tuần 1 (17/12) & M1 \\
+  & & \texttt{Softmax} & Ân & Tuần 2 (21/12) & M1 \\
+  & & \texttt{Dropout} & Ân & Tuần 3 (30/12) & M2 \\
+\midrule
+2 & \texttt{Sequential}, \texttt{MSE}, \texttt{CrossEntropy} & \texttt{Sequential} dạng container (\texttt{\_\_len\_\_}, \texttt{\_\_iter\_\_}, \texttt{\_\_contains\_\_}) & Vinh & Tuần 1 (18/12) & M1 \\
+  & & ABC \texttt{Loss}, \texttt{MSE} & Ân & Tuần 1 (18/12) & M1 \\
+  & & \texttt{CrossEntropy} nhận logits & Ân & Tuần 2 (22/12) & M1 \\
+\midrule
+3 & Ít nhất 2 bộ tối ưu hoán đổi được & ABC \texttt{Optimizer}, \texttt{SGD} & Vinh & Tuần 1 (17/12) & M1 \\
+  & & \texttt{SGDm} kế thừa \texttt{SGD} & Vinh & Tuần 2 (21/12) & M1 \\
+  & & \texttt{Adam} & Vinh & Tuần 3 (31/12) & M2 \\
+\midrule
+4 & Huấn luyện mini-batch, loss/accuracy, early stopping & \texttt{Dataset}, \texttt{from\_csv}, generator mini-batch có seed & Anh & Tuần 1 (18/12) & M1 \\
+  & & \texttt{compile}, \texttt{fit}, \texttt{predict} & Vinh & Tuần 1 (19/12) & M1 \\
+  & & \texttt{Callback}, \texttt{History}, \texttt{EpochLog} & Vinh & Tuần 3 (30/12) & M2 \\
+  & & \texttt{EarlyStopping} (defensive copy) & Vinh & Tuần 3 (02/01) & M2 \\
+  & & Ghi \texttt{accuracy} theo epoch & Vinh & Tuần 3 (03/01) & M2 \\
+\midrule
+5 & Lưu/tải trọng số, tạo mô hình từ JSON & Lưu/tải trọng số (\texttt{.npz}) và kiến trúc (JSON) & Anh & Tuần 3 (31/12) & M2 \\
+  & & \texttt{from\_config} (Factory) & Anh & Tuần 3 (02/01) & M2 \\
+\midrule
+6 & \texttt{Tensor} autograd cho \texttt{+}, \texttt{*}, \texttt{@} & \texttt{Tensor} tối giản (\texttt{data}, \texttt{grad}, \texttt{zero\_grad}) & Ân & Tuần 1 (15/12) & M1 \\
+  & & Autograd cho \texttt{+} và \texttt{*} & Ân & Tuần 3 (02/01) & M2 \\
+  & & Autograd cho \texttt{@}, broadcasting, gradient check & Ân & Tuần 4 (05/01) & M2 \\
+\midrule
+7 & Huấn luyện XOR, Iris, MNIST rút gọn & XOR: huấn luyện, test, demo qua \texttt{python -m mnn} & Vinh, Ân, Anh & Tuần 2 (21/12) & M1 \\
+  & & Iris: huấn luyện và kiểm thử & Vinh & Tuần 3 (03/01) & M2 \\
+  & & MNIST rút gọn: dữ liệu và loader & Anh & Tuần 4 (05/01) & M2 \\
+  & & MNIST rút gọn: huấn luyện & Vinh & Tuần 4 (06/01) & M2 \\
+\end{longtable}
+}
+
+\subsection{Các thành phần hạ tầng bổ trợ theo yêu cầu kỹ thuật môn học}
+
+Bên cạnh 7 chức năng chính của Đề tài 5, nhóm phân công bổ sung các thành phần hạ tầng ở Mốc 2 để đáp ứng đầy đủ bảng checklist 12 mục kỹ thuật và cân bằng khối lượng công việc giữa các thành viên:
+
+\begin{table}[ht]
+\centering
+\small
+\begin{tabularx}{\textwidth}{X >{\centering\arraybackslash}p{2.4cm} >{\centering\arraybackslash}p{2.0cm} >{\centering\arraybackslash}p{2.5cm} >{\centering\arraybackslash}p{1.0cm}}
+\toprule
+\rowcolor{softbg}
+\textbf{\color{primary}Thành phần hạ tầng} & \textbf{\color{primary}Mục checklist} & \textbf{\color{primary}Phụ trách} & \textbf{\color{primary}Tuần dự kiến} & \textbf{\color{primary}Mốc} \\
+\midrule
+Cây exception riêng: \texttt{NeuralNetworkError} và các lớp con \texttt{ShapeError}, \texttt{HyperparameterError}, \texttt{StateError} & Mục 10 & Anh & Tuần 3 (30/12) & M2 \\
+\texttt{ReprMixin} cho \texttt{Layer}, \texttt{Optimizer}, \texttt{Loss}, \texttt{Dataset} và \texttt{Callback} & Mục 02, 09 & Anh & Tuần 3 (03/01) & M2 \\
+Context manager \texttt{EvalMode} & Mục 10 & Anh & Tuần 4 (04/01) & M2 \\
+Vẽ đồ thị \texttt{loss} và \texttt{accuracy} (\texttt{matplotlib}) & Bổ trợ đề AI & Anh & Tuần 4 (06/01) & M2 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Phạm vi bàn giao Mốc 1}
+
+Tại thời điểm kết thúc Mốc 1 (tag \texttt{moc1}), nhóm hoàn thiện và bàn giao:
+\begin{itemize}
+    \item Cấu trúc package \texttt{mnn} chuẩn (\texttt{src/}, \texttt{tests/}, \texttt{data/}, \texttt{pyproject.toml}, \texttt{README.md}) với kiểm tra tĩnh và kiểm thử tự động sạch lỗi (\texttt{ruff check .}, \texttt{mypy --strict src}, \texttt{pytest}).
+    \item Các lớp lõi chạy hoàn chỉnh: \texttt{Tensor} cơ bản, giao diện \texttt{HasParameters} (\texttt{typing.Protocol}), lớp trừu tượng \texttt{Layer} (\texttt{Dense}, \texttt{ReLU}, \texttt{Sigmoid}, \texttt{Softmax}), lớp trừu tượng \texttt{Loss} (\texttt{MSE}, \texttt{CrossEntropy}), lớp trừu tượng \texttt{Optimizer} với cây kế thừa 2 cấp (\texttt{SGD}, \texttt{SGDm}), lớp \texttt{Dataset} và mô hình \texttt{Sequential}.
+    \item Demo huấn luyện thành công bài toán XOR qua dòng lệnh \texttt{python -m mnn}, kèm \texttt{ClassDiagram.png} (và file nguồn \texttt{.puml}) thể hiện đủ 6 loại quan hệ UML cùng bội số.
+\end{itemize}
+
+\end{document}
