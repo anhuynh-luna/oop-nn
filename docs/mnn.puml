@@ -209,6 +209,11 @@ package "mnn" {
     Optimizer chỉ cần đối tượng có parameters(),
     không cần biết đó là Layer hay Sequential.
   end note
+  note right of Sequential
+    Layer, Loss, Optimizer khởi tạo bên ngoài (0)
+    nhưng giữ trạng thái nội bộ nên mỗi instance chỉ
+    gắn với tối đa 1 Sequential (0..1).
+  end note
 }
 
 class Exception <<built-in>>
@@ -243,15 +248,18 @@ Sequential ..|> HasParameters
 ' Composition, aggregation, dependency
 Dense "1" *-- "2" Tensor : W, b
 Tensor "0..*" --> "0..2" Tensor : _parents
-Sequential "0..*" o-- "*" Layer : contains
-Sequential "1" --> "0..1" Loss : uses
-Sequential "1" --> "0..1" Optimizer : uses
+Sequential "0..1" o-- "*" Layer : contains
+Sequential "0..1" --> "0..1" Loss : uses
+Sequential "0..1" --> "0..1" Optimizer : uses
 Sequential ..> Dataset : trains
 Sequential ..> Callback : notifies
 Sequential ..> EpochLog : creates
-History "0..*" o-- "*" EpochLog : records
+History "0..1" o-- "0..*" EpochLog : records
 EvalMode "0..*" --> "1" Sequential : switches mode
 Optimizer ..> HasParameters : updates
+Optimizer ..> Tensor : updates
+Callback ..> HasParameters : observes
+Callback ..> EpochLog : receives
 Dense ..> he_normal : default init
 Dense ..> xavier_normal : selectable init
 HasParameters ..> Tensor : returns
