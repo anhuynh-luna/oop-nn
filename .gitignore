@@ -9,3 +9,8 @@ htmlcov/
 *.egg-info/
 .env
 .DS_Store
+*.aux
+*.log
+*.fls
+*.fdb_latexmk
+*.zip
