@@ -23,8 +23,8 @@ def x(rng: np.random.Generator) -> np.ndarray:
 
 
 @pytest.fixture
-def manual_dense() -> Dense:
-    dense = Dense(3, 2)
+def manual_dense(rng: np.random.Generator) -> Dense:
+    dense = Dense(3, 2, rng=rng)
     dense.W.data[...] = [[1, 2], [3, 4], [5, 6]]
     dense.b.data[...] = [10, 20]
     return dense
@@ -113,8 +113,8 @@ def test_manual_backward(manual_dense: Dense) -> None:
     np.testing.assert_array_equal(manual_dense.b.grad, [1, 1])
 
 
-def test_backward_before_forward() -> None:
-    dense = Dense(4, 5)
+def test_backward_before_forward(rng: np.random.Generator) -> None:
+    dense = Dense(4, 5, rng=rng)
     with pytest.raises(RuntimeError):
         dense.backward(np.ones((1, 5)))
 

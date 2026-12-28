@@ -96,8 +96,8 @@ class Sequential:
             raise ValueError("epochs must be > 0")
         rng = rng if rng is not None else np.random.default_rng()
         losses: list[float] = []
-        self.train()
         for _ in range(epochs):
+            self.train()
             total_loss = 0.0
             for xb, yb in dataset.batches(batch_size, shuffle=True, rng=rng):
                 for p in self.parameters():
