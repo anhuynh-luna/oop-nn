@@ -178,7 +178,7 @@ class Dense(Layer):
             Mảng giá trị đầu ra sau tính toán, layer liền sau nhận (hoặc xuất output),
                 shape: (N, out_features).
         """
-        y = x @ self.W.data + self.b.data
+        y: NDArray[np.float64] = x @ self.W.data + self.b.data
         self._x = x
         return y
 
@@ -203,7 +203,7 @@ class Dense(Layer):
             raise RuntimeError("Lỗi gọi backward trước forward.")
         dL_dW = self._x.T @ grad
         dL_db = grad.sum(axis=0)
-        dL_dx = grad @ self.W.data.T
+        dL_dx: NDArray[np.float64] = grad @ self.W.data.T
         self.W.grad += dL_dW
         self.b.grad += dL_db
         return dL_dx
@@ -368,3 +368,75 @@ class Softmax(Layer):
             raise RuntimeError("Lỗi gọi backward trước forward.")
         mean_grad = np.sum(grad * self._y, axis=1, keepdims=True)
         return self._y * (grad - mean_grad)
+
+
+class Dropout(Layer):
+    """Layer Dropout loại bỏ ngẫu nhiên các neuron với xác suất p.
+
+    Khi train thì tắt ngẫu nhiên và chia cho 1 - p để giữ nguyên giá trị trung bình.
+    Khi eval thì không làm gì.
+    """
+
+    def __init__(self, p: float = 0.5, rng: np.random.Generator | None = None) -> None:
+        """Khởi tạo layer Dropout với xác suất p.
+
+        Args:
+            p: Xác suất loại bỏ neuron, giá trị từ 0 đến dưới 1.
+            rng: Bộ sinh số ngẫu nhiên, không truyền vào thì bộ mới không seed.
+
+        Raises:
+            ValueError: Nếu p nằm ngoài khoảng [0, 1).
+        """
+        super().__init__()
+        if p < 0 or p >= 1:
+            raise ValueError("Xác suất phải nằm trong khoảng [0, 1).")
+        self._p = p
+        self._mask: NDArray[np.bool_] | None = None
+        if rng is None:
+            rng = np.random.default_rng()
+        self._rng = rng
+
+    @property
+    def p(self) -> float:
+        """Xác suất loại bỏ neuron."""
+        return self._p
+
+    def forward(self, x: NDArray[np.float64]) -> NDArray[np.float64]:
+        """Lan truyền xuôi giá trị qua layer dropout.
+
+        Lưu lại mask các neuron còn lại để dùng cho backward.
+
+        Args:
+            x: Mảng giá trị đầu ra của layer liền trước (hoặc mảng input),
+                shape bất kỳ.
+
+        Returns:
+            Mảng giá trị đầu ra sau tính toán, layer liền sau nhận (hoặc xuất output),
+                cùng shape với x.
+        """
+        if self.training:
+            random_mask = self._rng.random(x.shape)
+            self._mask = random_mask >= self._p
+            return x * self._mask / (1 - self._p)
+        return x
+
+    def backward(self, grad: NDArray[np.float64]) -> NDArray[np.float64]:
+        """Lan truyền ngược gradient qua layer dropout.
+
+        Gradient chỉ đi qua các neuron được bật, còn lại bằng 0.
+        Chỉ dùng sau forward ở chế độ train.
+
+        Args:
+            grad: Gradient của loss theo đầu ra của layer,
+                shape bất kỳ.
+
+        Returns:
+            Gradient của loss theo đầu vào của layer,
+                cùng shape với grad.
+
+        Raises:
+            RuntimeError: Khi gọi backward trước forward.
+        """
+        if self._mask is None:
+            raise RuntimeError("Lỗi gọi backward trước forward.")
+        return grad * self._mask / (1 - self._p)

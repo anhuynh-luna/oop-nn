@@ -1,7 +1,7 @@
 """mnn: thư viện mạng neuron nhỏ viết bằng numpy, theo phong cách keras."""
 
 from mnn.data import Dataset
-from mnn.layers import Dense, Layer, ReLU, Sigmoid, Softmax, he_normal, xavier_normal
+from mnn.layers import Dense, Dropout, Layer, ReLU, Sigmoid, Softmax, he_normal, xavier_normal
 from mnn.losses import MSE, CrossEntropy, Loss
 from mnn.model import Sequential
 from mnn.optimizers import SGD, Adam, Optimizer, SGDm
@@ -28,4 +28,5 @@ __all__ = [
     "MSE",
     "CrossEntropy",
     "Softmax",
+    "Dropout",
 ]
