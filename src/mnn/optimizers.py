@@ -116,3 +116,69 @@ class SGDm(SGD):
     def __repr__(self) -> str:
         """Trả về chuỗi mô tả SGDm."""
         return f"SGDm(lr={self.lr}, beta={self.beta})"
+
+
+class Adam(Optimizer):
+    """Bộ tối ưu Adam (Adaptive Moment Estimation)."""
+
+    def __init__(
+        self,
+        lr: float = 0.001,
+        beta1: float = 0.9,
+        beta2: float = 0.999,
+        eps: float = 1e-8,
+    ) -> None:
+        """Khởi tạo bộ tối ưu Adam.
+
+        Args:
+            lr: Tốc độ học, mặc định ``0.001``.
+            beta1: Hệ số suy giảm cho moment bậc 1 trong ``[0.0, 1.0)``.
+            beta2: Hệ số suy giảm cho moment bậc 2 trong ``[0.0, 1.0)``.
+            eps: Hằng số ổn định mẫu số, phải lớn hơn 0.
+
+        Raises:
+            ValueError: Nếu ``beta1``, ``beta2`` không thuộc ``[0.0, 1.0)`` hoặc ``eps <= 0``.
+        """
+        super().__init__(lr)
+        if not 0.0 <= beta1 < 1.0:
+            raise ValueError("beta1 must be in [0.0, 1.0)")
+        if not 0.0 <= beta2 < 1.0:
+            raise ValueError("beta2 must be in [0.0, 1.0)")
+        if eps <= 0:
+            raise ValueError("eps must be > 0")
+        self._beta1: float = beta1
+        self._beta2: float = beta2
+        self._eps: float = eps
+        self._t: int = 0
+        self._m: dict[int, NDArray[np.float64]] = {}
+        self._v: dict[int, NDArray[np.float64]] = {}
+
+    def step(self, source: HasParameters) -> None:
+        """Tăng bước thời gian ``_t`` và cập nhật toàn bộ tham số.
+
+        Args:
+            source: Layer hoặc mô hình chứa danh sách tham số cần cập nhật.
+        """
+        self._t += 1
+        super().step(source)
+
+    def _update(self, p: Tensor) -> None:
+        """Cập nhật một tensor tham số theo thuật toán Adam.
+
+        Args:
+            p: Tensor tham số cần cập nhật.
+        """
+        key = id(p)
+        m_prev = self._m.get(key, np.zeros_like(p.data))
+        v_prev = self._v.get(key, np.zeros_like(p.data))
+        m = self._beta1 * m_prev + (1 - self._beta1) * p.grad
+        v = self._beta2 * v_prev + (1 - self._beta2) * (p.grad**2)
+        self._m[key] = m
+        self._v[key] = v
+        m_hat = m / (1.0 - self._beta1**self._t)
+        v_hat = v / (1.0 - self._beta2**self._t)
+        p.data -= self.lr * m_hat / (np.sqrt(v_hat) + self._eps)
+
+    def __repr__(self) -> str:
+        """Trả về chuỗi mô tả Adam."""
+        return f"Adam(lr={self.lr}, beta1={self._beta1}, beta2={self._beta2}, eps={self._eps})"
