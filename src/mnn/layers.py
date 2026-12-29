@@ -178,7 +178,7 @@ class Dense(Layer):
             Mảng giá trị đầu ra sau tính toán, layer liền sau nhận (hoặc xuất output),
                 shape: (N, out_features).
         """
-        y = x @ self.W.data + self.b.data
+        y: NDArray[np.float64] = x @ self.W.data + self.b.data
         self._x = x
         return y
 
@@ -203,7 +203,7 @@ class Dense(Layer):
             raise RuntimeError("Lỗi gọi backward trước forward.")
         dL_dW = self._x.T @ grad
         dL_db = grad.sum(axis=0)
-        dL_dx = grad @ self.W.data.T
+        dL_dx: NDArray[np.float64] = grad @ self.W.data.T
         self.W.grad += dL_dW
         self.b.grad += dL_db
         return dL_dx
