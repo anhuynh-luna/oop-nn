@@ -1,7 +1,7 @@
 import numpy as np
 import pytest
 
-from mnn import SGD, Optimizer, SGDm, Tensor
+from mnn import SGD, Adam, Optimizer, SGDm, Tensor
 
 
 class FakeModel:
@@ -123,3 +123,94 @@ def test_sgdm_separate_velocity_per_parameter(fake_model: FakeModel, params: lis
 def test_sgdm_repr() -> None:
     opt = SGDm(lr=0.01, beta=0.9)
     assert repr(opt) == "SGDm(lr=0.01, beta=0.9)"
+
+
+def test_adam_inherits_optimizer() -> None:
+    assert issubclass(Adam, Optimizer)
+
+
+@pytest.mark.parametrize("bad_lr", [0.0, -0.01])
+def test_adam_invalid_lr(bad_lr: float) -> None:
+    with pytest.raises(ValueError):
+        Adam(lr=bad_lr)
+
+
+@pytest.mark.parametrize("bad_beta", [-0.1, 1.0, 1.5])
+def test_adam_invalid_beta(bad_beta: float) -> None:
+    with pytest.raises(ValueError):
+        Adam(beta1=bad_beta)
+    with pytest.raises(ValueError):
+        Adam(beta2=bad_beta)
+
+
+@pytest.mark.parametrize("bad_eps", [0.0, -1e-8])
+def test_adam_invalid_eps(bad_eps: float) -> None:
+    with pytest.raises(ValueError):
+        Adam(eps=bad_eps)
+
+
+def test_adam_two_steps_hand_calculated() -> None:
+    p = Tensor([10.0])
+    p.grad[...] = [2.0]
+    model = FakeModel([p])
+    opt = Adam(lr=0.3, beta1=0.5, beta2=0.5, eps=1.0)
+
+    # Bước 1 (t=1): m1 = 1.0 -> m_hat = 2.0; v1 = 2.0 -> v_hat = 4.0
+    # p1 = 10.0 - 0.3 * 2.0 / (sqrt(4.0) + 1.0) = 9.8
+    opt.step(model)
+    np.testing.assert_allclose(p.data, [9.8])
+
+    # Bước 2 (t=2): m2 = 1.5 -> m_hat = 2.0; v2 = 3.0 -> v_hat = 4.0
+    # p2 = 9.8 - 0.3 * 2.0 / (sqrt(4.0) + 1.0) = 9.6
+    opt.step(model)
+    np.testing.assert_allclose(p.data, [9.6])
+
+
+def test_adam_second_step_zero_grad_still_moves() -> None:
+    p = Tensor([10.0])
+    p.grad[...] = [2.0]
+    model = FakeModel([p])
+    opt = Adam(lr=0.3, beta1=0.5, beta2=0.5, eps=1.0)
+
+    # Bước 1 (t=1, g=2.0): m1 = 1.0, v1 = 2.0 -> p1 = 9.8
+    opt.step(model)
+    np.testing.assert_allclose(p.data, [9.8])
+
+    # Bước 2 (t=2, g=0.0): m2 = 0.5 -> m_hat = 2/3; v2 = 1.0 -> v_hat = 4/3
+    # p2 = 9.8 - 0.3 * (2/3) / (sqrt(4/3) + 1.0) = 9.8 - 0.2 / (sqrt(4/3) + 1.0)
+    p.grad[...] = [0.0]
+    opt.step(model)
+    expected = 9.8 - 0.2 / (np.sqrt(4.0 / 3.0) + 1.0)
+    np.testing.assert_allclose(p.data, [expected])
+
+
+def test_adam_zero_grad_from_start() -> None:
+    p = Tensor([5.0])
+    p.grad[...] = [0.0]
+    opt = Adam(lr=0.1)
+    opt.step(FakeModel([p]))
+
+    assert np.all(np.isfinite(p.data))
+    np.testing.assert_allclose(p.data, [5.0])
+
+
+def test_adam_separate_state_per_parameter() -> None:
+    w = Tensor([10.0])
+    w.grad[...] = [2.0]
+    b = Tensor([10.0])
+    b.grad[...] = [2.0]
+    opt = Adam(lr=0.3, beta1=0.5, beta2=0.5, eps=1.0)
+
+    # w chạy 2 bước (t=2 -> 9.6), b chỉ chạy 1 bước (t=1 -> 9.8)
+    opt.step(FakeModel([w]))
+    opt.step(FakeModel([w]))
+    opt.step(FakeModel([b]))
+
+    np.testing.assert_allclose(w.data, [9.6])
+    np.testing.assert_allclose(b.data, [9.8])
+
+
+def test_adam_repr() -> None:
+    opt = Adam(lr=0.001, beta1=0.9, beta2=0.999, eps=1e-8)
+    assert repr(opt) == "Adam(lr=0.001, beta1=0.9, beta2=0.999, eps=1e-08)"
+
