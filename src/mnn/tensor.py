@@ -57,8 +57,8 @@ class Tensor:
         out = Tensor(self.data + other.data)
 
         def backward_fn() -> None:
-            self.grad += out.grad
-            other.grad += out.grad
+            self.grad += Tensor._unbroadcast(out.grad, self.shape)
+            other.grad += Tensor._unbroadcast(out.grad, other.shape)
 
         out._parents = (self, other)
         out._backward_fn = backward_fn
@@ -80,8 +80,8 @@ class Tensor:
         out = Tensor(self.data * other.data)
 
         def backward_fn() -> None:
-            self.grad += out.grad * other.data
-            other.grad += out.grad * self.data
+            self.grad += Tensor._unbroadcast(out.grad * other.data, self.shape)
+            other.grad += Tensor._unbroadcast(out.grad * self.data, other.shape)
 
         out._parents = (self, other)
         out._backward_fn = backward_fn
@@ -140,3 +140,26 @@ class Tensor:
         for node in order:
             if node._backward_fn is not None:
                 node._backward_fn()
+
+    @staticmethod
+    def _unbroadcast(grad: NDArray[np.float64], shape: tuple[int, ...]) -> NDArray[np.float64]:
+        """Cộng gradient theo các trục đã bị broadcast để khớp shape đầu vào.
+
+        Khi broadcast, một phần tử đầu vào được lặp ở nhiều vị trí của đầu ra,
+        cần cộng gradient tại các vị trí đó.
+
+        Args:
+            grad: Gradient truyền về, có shape của đầu ra.
+            shape: Shape của tensor đầu vào.
+
+        Returns:
+            Gradient có shape giống tensor đầu vào.
+        """
+        while grad.ndim > len(shape):
+            grad = grad.sum(axis=0)
+
+        for axis, size in enumerate(shape):
+            if size == 1:
+                grad = grad.sum(axis=axis, keepdims=True)
+
+        return grad
