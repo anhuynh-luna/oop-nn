@@ -96,7 +96,12 @@ class CrossEntropy(Loss):
     """Hàm loss entropy chéo.
 
     Chỉ nhận logits, không nhận xác suất.
-    L = -mean(y_label * log(y_prob))
+    L = mean(-log(y_prob[i, label_i])), trung bình trên các mẫu i.
+    Nguồn: Andrew Ng, Machine Learning Specialization (DeepLearning.AI, Stanford),
+    khoá Advanced Learning Algorithms, tuần 2, video "Improved implementation of softmax",
+    https://www.coursera.org/learn/advanced-learning-algorithms
+    Trừ max để không tràn số theo CS231n, mục Numeric stability,
+    https://cs231n.github.io/linear-classify/
     """
 
     def __init__(self) -> None:

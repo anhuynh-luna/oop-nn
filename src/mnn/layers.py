@@ -18,6 +18,8 @@ def he_normal(
     """Khởi tạo ma trận trọng số theo He Normal.
 
     Độ lệch chuẩn sqrt(2 / in_features).
+    Nguồn: He et al. (2015), mục 2.2,
+    https://arxiv.org/abs/1502.01852
 
     Args:
         in_features: Số đặc trưng đầu vào.
@@ -39,6 +41,9 @@ def xavier_normal(
     """Khởi tạo ma trận trọng số theo Xavier Normal.
 
     Độ lệch chuẩn sqrt(2 / (in_features + out_features)).
+    Bài gốc dùng phân phối đều, ở đây dùng phân phối chuẩn cùng độ lệch chuẩn.
+    Nguồn: Glorot & Bengio (2010), mục 4.2.1,
+    https://proceedings.mlr.press/v9/glorot10a.html
 
     Args:
         in_features: Số đặc trưng đầu vào.
@@ -322,6 +327,11 @@ class Softmax(Layer):
     Tính trên từng hàng: y_i = exp(x_i) / sum(exp(x)).
     Không có tham số cần học.
     Không đặt trước CrossEntropy khi train, vì CrossEntropy nhận logits.
+    Nguồn: Andrew Ng, Machine Learning Specialization (DeepLearning.AI, Stanford),
+    khoá Advanced Learning Algorithms, tuần 2, video "Softmax",
+    https://www.coursera.org/learn/advanced-learning-algorithms
+    Trừ max để không tràn số theo CS231n, mục Numeric stability,
+    https://cs231n.github.io/linear-classify/
     """
 
     def __init__(self) -> None:
@@ -375,6 +385,8 @@ class Dropout(Layer):
 
     Khi train thì tắt ngẫu nhiên và chia cho 1 - p để giữ nguyên giá trị trung bình.
     Khi eval thì không làm gì.
+    Nguồn: Srivastava et al. (2014), mục 4 và 10,
+    https://jmlr.org/papers/v15/srivastava14a.html
     """
 
     def __init__(self, p: float = 0.5, rng: np.random.Generator | None = None) -> None:

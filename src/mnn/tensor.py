@@ -11,6 +11,9 @@ class Tensor:
 
     Dữ liệu đầu vào dạng mảng và luôn được sao chép để không tạo view.
     Gradient cộng dồn qua mỗi lần backward nên phải gọi zero_grad() trước khi backward.
+    Các phép +, *, @ có ghi lại đồ thị tính toán để truyền gradient về.
+    Nguồn: cấu trúc đồ thị và duyệt topo theo micrograd,
+    https://github.com/karpathy/micrograd
 
     Attributes:
         data: Giá trị của tensor, có kiểu float64.
